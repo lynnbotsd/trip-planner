@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Planner</title>
+<style>
+:root {
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-light: #dbeafe;
+  --accent: #f59e0b;
+  --danger: #ef4444;
+  --danger-hover: #dc2626;
+  --success: #22c55e;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #1e40af 0%, #0891b2 100%);
+  color: white;
+  padding: 20px 24px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.trip-name {
+  font-size: 22px;
+  font-weight: 700;
+  background: none;
+  border: none;
+  color: white;
+  border-bottom: 2px dashed rgba(255,255,255,0.4);
+  padding: 2px 4px;
+  outline: none;
+  min-width: 200px;
+  max-width: 400px;
+}
+.trip-name:focus { border-bottom-color: white; }
+.trip-name::placeholder { color: rgba(255,255,255,0.6); }
+.header-meta {
+  font-size: 13px;
+  opacity: 0.85;
+  margin-top: 6px;
+}
+.header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s;
+}
+.btn-white {
+  background: rgba(255,255,255,0.2);
+  color: white;
+  backdrop-filter: blur(4px);
+}
+.btn-white:hover { background: rgba(255,255,255,0.35); }
+.btn-primary {
+  background: var(--primary);
+  color: white;
+}
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary {
+  background: var(--border);
+  color: var(--text);
+}
+.btn-secondary:hover { background: #cbd5e1; }
+.btn-danger {
+  background: var(--danger);
+  color: white;
+}
+.btn-danger:hover { background: var(--danger-hover); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-ghost {
+  background: none;
+  color: var(--muted);
+  padding: 4px 8px;
+}
+.btn-ghost:hover { color: var(--text); background: var(--bg); }
+
+/* Navigation */
+.nav {
+  display: flex;
+  gap: 0;
+  background: white;
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  overflow-x: auto;
+  position: sticky;
+  top: 0;
+  z-index: 99;
+}
+.nav-tab {
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  border: none;
+  background: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+/* Main content */
+.main { padding: 20px 24px 40px; max-width: 1200px; margin: 0 auto; }
+.section { display: none; }
+.section.active { display: block; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Section headers */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.section-title { font-size: 18px; font-weight: 700; }
+
+/* Calendar */
+.cal-controls {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.toggle-group {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.toggle-btn {
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  background: white;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.toggle-btn.active {
+  background: var(--primary);
+  color: white;
+}
+.toggle-btn:not(.active):hover { background: var(--bg); }
+.traveler-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.traveler-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 2px solid;
+  transition: all 0.15s;
+  user-select: none;
+}
+.traveler-chip.active { color: white; }
+.traveler-chip:not(.active) { opacity: 0.4; }
+
+.cal-scroll {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background: white;
+}
+.cal-table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  width: max-content;
+  min-width: 100%;
+}
+.cal-table th, .cal-table td {
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+}
+.cal-table thead th {
+  padding: 6px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-width: 62px;
+}
+.cal-table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  min-width: 110px;
+  text-align: left;
+  padding-left: 12px;
+}
+.cal-day-name { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; }
+.cal-day-num { display: block; font-size: 14px; font-weight: 700; color: var(--text); }
+.cal-weekend .cal-day-num { color: var(--primary); }
+
+.cal-table tbody td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: white;
+  text-align: left;
+  padding: 6px 12px;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.cal-traveler-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.cal-cell {
+  height: 38px;
+  min-width: 62px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: white;
+  position: relative;
+  overflow: hidden;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  cursor: default;
+  transition: opacity 0.15s;
+}
+.cal-cell-city {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 2px 4px;
+}
+.cal-cell-flight {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 2px 3px;
+  font-size: 9px;
+  letter-spacing: -0.2px;
+}
+.cal-cell-flight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 3px,
+    rgba(255,255,255,0.15) 3px,
+    rgba(255,255,255,0.15) 6px
+  );
+}
+.cal-cell.muted {
+  background: #f1f5f9 !important;
+  color: #94a3b8 !important;
+  text-shadow: none;
+}
+.cal-cell.empty {
+  background: transparent !important;
+}
+.cal-cell:hover { opacity: 0.85; }
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0 0;
+}
+.cal-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cal-legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* Cards grid */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: box-shadow 0.15s;
+}
+.card:hover { box-shadow: var(--shadow-lg); }
+.card-header {
+  padding: 14px 16px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.card-actions {
+  display: flex;
+  gap: 2px;
+}
+.card-body { padding: 10px 16px 14px; }
+.card-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.card-row span:first-child { min-width: 18px; text-align: center; flex-shrink: 0; }
+.card-label { font-weight: 600; color: var(--text); margin-right: 4px; }
+
+/* Flight card specific */
+.flight-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  gap: 12px;
+}
+.flight-endpoint { text-align: center; }
+.flight-city { font-size: 12px; color: var(--muted); }
+.flight-code { font-size: 22px; font-weight: 800; letter-spacing: 1px; }
+.flight-time { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.flight-line {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-width: 60px;
+}
+.flight-line-bar {
+  flex: 1;
+  height: 2px;
+  background: var(--border);
+  position: relative;
+}
+.flight-line-plane {
+  font-size: 16px;
+  color: var(--primary);
+  margin: 0 -2px;
+}
+
+.flight-meta {
+  display: flex;
+  gap: 16px;
+  padding: 0 16px 12px;
+  flex-wrap: wrap;
+}
+.flight-meta-item {
+  font-size: 12px;
+  color: var(--muted);
+}
+.flight-meta-item strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Traveler badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+}
+
+/* Housing guests */
+.guest-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+/* Itinerary */
+.itin-date-group { margin-bottom: 20px; }
+.itin-date-header {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.itin-day-name { color: var(--primary); font-weight: 600; }
+.itin-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-left: 20px;
+  background: white;
+  border-radius: 8px;
+  margin-bottom: 4px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  transition: all 0.15s;
+}
+.itin-item:hover { box-shadow: var(--shadow); }
+.itin-check {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  cursor: pointer;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+.itin-content { flex: 1; min-width: 0; }
+.itin-title { font-size: 14px; font-weight: 600; }
+.itin-title.done { text-decoration: line-through; color: var(--muted); }
+.itin-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.itin-tags {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.cat-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.cat-sightseeing { background: #dbeafe; color: #1d4ed8; }
+.cat-restaurant { background: #fef3c7; color: #92400e; }
+.cat-activity { background: #d1fae5; color: #065f46; }
+.cat-transport { background: #e0e7ff; color: #3730a3; }
+.cat-shopping { background: #fce7f3; color: #9d174d; }
+.cat-todo { background: #f1f5f9; color: #475569; }
+.cat-other { background: #f5f3ff; color: #5b21b6; }
+.itin-item-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+}
+.itin-item:hover .itin-item-actions { opacity: 1; }
+
+/* Empty states */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--muted);
+}
+.empty-state-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.empty-state-desc { font-size: 13px; max-width: 300px; margin: 0 auto 16px; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.15s ease;
+}
+.modal {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: modalIn 0.2s ease;
+}
+@keyframes modalIn { from { transform: translateY(10px) scale(0.98); opacity: 0; } }
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-title { font-size: 16px; font-weight: 700; }
+.modal-close {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: var(--bg);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+.modal-close:hover { background: var(--border); }
+.modal-body { padding: 16px 20px; }
+.modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Forms */
+.form-group { margin-bottom: 14px; }
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  background: white;
+  transition: border-color 0.15s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+.form-textarea { resize: vertical; min-height: 60px; }
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.form-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.form-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: all 0.15s;
+}
+.form-checkbox-label:has(input:checked) {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+.form-checkbox-label input { accent-color: var(--primary); }
+
+/* Traveler management */
+.traveler-list { display: flex; flex-direction: column; gap: 8px; }
+.traveler-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.traveler-color-input {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+  background: none;
+}
+.traveler-name-input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+/* Tooltip */
+.tooltip {
+  position: absolute;
+  background: var(--text);
+  color: white;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 300;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .header { padding: 14px 16px 12px; }
+  .trip-name { font-size: 18px; min-width: 150px; }
+  .main { padding: 12px 12px 32px; }
+  .nav { padding: 0 12px; }
+  .nav-tab { padding: 10px 14px; font-size: 13px; }
+  .cards-grid { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .flight-route { flex-direction: column; }
+  .flight-line { width: 100%; min-width: unset; transform: rotate(90deg); height: 40px; }
+}
+
+/* Print */
+@media print {
+  .header-actions, .nav, .btn, .card-actions, .itin-item-actions { display: none !important; }
+  .section { display: block !important; page-break-inside: avoid; margin-bottom: 24px; }
+  .cal-scroll { overflow: visible; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <input class="trip-name" id="tripName" placeholder="Name your trip..." />
+      <div class="header-meta" id="headerMeta"></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-white" onclick="showModal('travelers')">&#128101; Travelers</button>
+      <button class="btn btn-white" onclick="exportData()">&#8595; Export</button>
+      <label class="btn btn-white" style="cursor:pointer">
+        &#8593; Import
+        <input type="file" accept=".json" onchange="importData(event)" style="display:none">
+      </label>
+    </div>
+  </div>
+</div>
+
+<nav class="nav" id="nav"></nav>
+
+<main class="main">
+  <section class="section" id="section-calendar"></section>
+  <section class="section" id="section-flights"></section>
+  <section class="section" id="section-housing"></section>
+  <section class="section" id="section-itinerary"></section>
+</main>
+
+<div id="modalContainer"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-database-compat.js"></script>
+
+<script>
+(function() {
+'use strict';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAs8FeJZK-tGf0rqaMnfYZivQ5oWq0RMt0",
+  authDomain: "trip-planner-8a6a5.firebaseapp.com",
+  databaseURL: "https://trip-planner-8a6a5-default-rtdb.firebaseio.com",
+  projectId: "trip-planner-8a6a5",
+  storageBucket: "trip-planner-8a6a5.firebasestorage.app",
+  messagingSenderId: "534647926434",
+  appId: "1:534647926434:web:62df254f365ae9350531fb"
+};
+firebase.initializeApp(firebaseConfig);
+const dbRef = firebase.database().ref('tripData');
+
+function ensureArray(v) {
+  if (!v) return [];
+  if (Array.isArray(v)) return v;
+  return Object.values(v);
+}
+
+const CITY_COLORS = [
+  '#3b82f6','#ef4444','#22c55e','#f59e0b','#8b5cf6',
+  '#ec4899','#06b6d4','#f97316','#14b8a6','#6366f1',
+  '#a855f7','#e11d48'
+];
+const TRAVELER_COLORS = [
+  '#3b82f6','#ef4444','#22c55e','#f59e0b','#8b5cf6',
+  '#ec4899','#06b6d4','#f97316'
+];
+const CATEGORIES = [
+  { value: 'sightseeing', label: 'Sightseeing', icon: '🏛' },
+  { value: 'restaurant', label: 'Restaurant', icon: '🍽' },
+  { value: 'activity', label: 'Activity', icon: '🎭' },
+  { value: 'transport', label: 'Transport', icon: '🚗' },
+  { value: 'shopping', label: 'Shopping', icon: '🛍' },
+  { value: 'todo', label: 'To Do', icon: '📝' },
+  { value: 'other', label: 'Other', icon: '✨' },
+];
+const TABS = [
+  { id: 'calendar', label: 'Calendar', icon: '📅' },
+  { id: 'flights', label: 'Flights', icon: '✈️' },
+  { id: 'housing', label: 'Housing', icon: '🏠' },
+  { id: 'itinerary', label: 'Itinerary', icon: '📋' },
+];
+const STORAGE_KEY = 'tripPlannerData_v1';
+let nextId = 100;
+
+function genId() { return ++nextId; }
+
+function defaultData() {
+  return {
+    tripName: 'Summer Europe Trip 2026',
+    travelers: [
+      { id: 1, name: 'Lynn', color: '#3b82f6' },
+      { id: 2, name: 'Alex', color: '#ef4444' },
+      { id: 3, name: 'Sam', color: '#22c55e' },
+      { id: 4, name: 'Jordan', color: '#f59e0b' },
+    ],
+    flights: [
+      { id: 1, travelerId: 1, airline: 'British Airways', flightNum: 'BA178', departCity: 'New York', arriveCity: 'London', departDate: '2026-08-15', departTime: '19:00', arriveDate: '2026-08-16', arriveTime: '07:00', confirmation: 'XKWT72', notes: '' },
+      { id: 2, travelerId: 2, airline: 'United', flightNum: 'UA930', departCity: 'Chicago', arriveCity: 'London', departDate: '2026-08-16', departTime: '17:30', arriveDate: '2026-08-17', arriveTime: '06:45', confirmation: 'J9M3PL', notes: '' },
+      { id: 3, travelerId: 3, airline: 'Delta', flightNum: 'DL264', departCity: 'New York', arriveCity: 'Paris', departDate: '2026-08-17', departTime: '22:00', arriveDate: '2026-08-18', arriveTime: '10:15', confirmation: 'TRN412', notes: '' },
+      { id: 4, travelerId: 4, airline: 'Virgin Atlantic', flightNum: 'VS7', departCity: 'Los Angeles', arriveCity: 'London', departDate: '2026-08-15', departTime: '16:00', arriveDate: '2026-08-16', arriveTime: '10:30', confirmation: 'VA88QZ', notes: 'Window seat' },
+      { id: 5, travelerId: 1, airline: 'Eurostar', flightNum: 'ES9024', departCity: 'London', arriveCity: 'Paris', departDate: '2026-08-20', departTime: '10:00', arriveDate: '2026-08-20', arriveTime: '13:15', confirmation: 'EU1234', notes: 'Train, not flight' },
+      { id: 6, travelerId: 2, airline: 'Eurostar', flightNum: 'ES9024', departCity: 'London', arriveCity: 'Paris', departDate: '2026-08-20', departTime: '10:00', arriveDate: '2026-08-20', arriveTime: '13:15', confirmation: 'EU1235', notes: '' },
+      { id: 7, travelerId: 4, airline: 'EasyJet', flightNum: 'U28742', departCity: 'London', arriveCity: 'Barcelona', departDate: '2026-08-22', departTime: '08:00', arriveDate: '2026-08-22', arriveTime: '11:15', confirmation: 'EJ992A', notes: '' },
+      { id: 8, travelerId: 1, airline: 'Vueling', flightNum: 'VY8022', departCity: 'Paris', arriveCity: 'Barcelona', departDate: '2026-08-25', departTime: '09:30', arriveDate: '2026-08-25', arriveTime: '11:30', confirmation: 'VL301F', notes: '' },
+      { id: 9, travelerId: 2, airline: 'Air France', flightNum: 'AF1448', departCity: 'Paris', arriveCity: 'New York', departDate: '2026-08-27', departTime: '10:00', arriveDate: '2026-08-27', arriveTime: '13:00', confirmation: 'AF29TK', notes: '' },
+      { id: 10, travelerId: 3, airline: 'Vueling', flightNum: 'VY8250', departCity: 'Paris', arriveCity: 'Barcelona', departDate: '2026-08-23', departTime: '14:00', arriveDate: '2026-08-23', arriveTime: '16:00', confirmation: 'VL998C', notes: '' },
+      { id: 11, travelerId: 1, airline: 'Delta', flightNum: 'DL147', departCity: 'Barcelona', arriveCity: 'New York', departDate: '2026-08-29', departTime: '11:00', arriveDate: '2026-08-29', arriveTime: '15:00', confirmation: 'DL8712', notes: '' },
+      { id: 12, travelerId: 3, airline: 'Delta', flightNum: 'DL147', departCity: 'Barcelona', arriveCity: 'New York', departDate: '2026-08-29', departTime: '11:00', arriveDate: '2026-08-29', arriveTime: '15:00', confirmation: 'DL8713', notes: '' },
+      { id: 13, travelerId: 4, airline: 'Delta', flightNum: 'DL147', departCity: 'Barcelona', arriveCity: 'Los Angeles', departDate: '2026-08-29', departTime: '11:00', arriveDate: '2026-08-29', arriveTime: '17:00', confirmation: 'DL8714', notes: '' },
+    ],
+    housing: [
+      { id: 1, name: 'Shoreditch Flat', location: 'London', address: '42 Rivington St, Shoreditch', checkIn: '2026-08-16', checkOut: '2026-08-20', guestIds: [1, 2, 4], link: '', cost: '£680 total', notes: '2BR apartment, door code 4521' },
+      { id: 2, name: 'Le Marais Apartment', location: 'Paris', address: '18 Rue de Turenne, 75004', checkIn: '2026-08-18', checkOut: '2026-08-25', guestIds: [1, 2, 3], link: '', cost: '€950 total', notes: '2BR, 3rd floor walk-up, key lockbox' },
+      { id: 3, name: 'Gothic Quarter House', location: 'Barcelona', address: 'Carrer de Ferran 28', checkIn: '2026-08-22', checkOut: '2026-08-29', guestIds: [1, 3, 4], link: '', cost: '€720 total', notes: 'Rooftop terrace, 3BR' },
+    ],
+    itinerary: [
+      { id: 1, date: '2026-08-16', title: 'Settle in & explore Shoreditch', category: 'activity', assigneeIds: [1, 4], description: 'Drop bags, walk around the neighborhood', done: false },
+      { id: 2, date: '2026-08-17', title: 'British Museum', category: 'sightseeing', assigneeIds: [1, 2, 4], description: 'Free entry, plan 3 hours', done: false },
+      { id: 3, date: '2026-08-17', title: 'Dishoom for dinner', category: 'restaurant', assigneeIds: [1, 2, 4], description: 'Make reservation for 7pm', done: false },
+      { id: 4, date: '2026-08-18', title: 'Borough Market', category: 'activity', assigneeIds: [1, 2, 4], description: 'Open 10am-5pm on Sat', done: false },
+      { id: 5, date: '2026-08-19', title: 'Tower of London', category: 'sightseeing', assigneeIds: [1, 2, 4], description: 'Book tickets online in advance', done: false },
+      { id: 6, date: '2026-08-20', title: 'Eurostar to Paris', category: 'transport', assigneeIds: [1, 2], description: 'St Pancras 10am, arrive Gare du Nord 1:15pm', done: false },
+      { id: 7, date: '2026-08-21', title: 'Louvre Museum', category: 'sightseeing', assigneeIds: [1, 2, 3], description: 'Book timed entry, closed Tuesdays', done: false },
+      { id: 8, date: '2026-08-22', title: 'Montmartre & Sacré-Cœur', category: 'sightseeing', assigneeIds: [1, 2, 3], description: '', done: false },
+      { id: 9, date: '2026-08-23', title: 'Buy sunscreen & adapters', category: 'todo', assigneeIds: [], description: '', done: false },
+      { id: 10, date: '2026-08-25', title: 'La Sagrada Família', category: 'sightseeing', assigneeIds: [1, 3, 4], description: 'Absolutely must pre-book', done: false },
+      { id: 11, date: '2026-08-26', title: 'Beach day at Barceloneta', category: 'activity', assigneeIds: [1, 3, 4], description: '', done: false },
+      { id: 12, date: '2026-08-27', title: 'Park Güell', category: 'sightseeing', assigneeIds: [1, 3, 4], description: 'Go early morning for fewer crowds', done: false },
+    ]
+  };
+}
+
+let data = defaultData();
+let activeTab = 'calendar';
+let calendarMode = 'cities';
+let visibleTravelers = new Set(data.travelers.map(t => t.id));
+
+function getAllIds(d) {
+  const ids = [0];
+  ['travelers','flights','housing','itinerary'].forEach(k => {
+    if (d[k]) d[k].forEach(item => { if (item.id) ids.push(item.id); });
+  });
+  return ids;
+}
+
+function saveData() {
+  dbRef.set(data);
+}
+
+// Date utilities
+function parseDate(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+function fmtDate(d) { return d.toISOString().slice(0,10); }
+function addDays(s, n) { const d = parseDate(s); d.setDate(d.getDate() + n); return fmtDate(d); }
+function daysBetween(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+function dayName(s) { return parseDate(s).toLocaleDateString('en-US', { weekday: 'short' }); }
+function dayNum(s) { return parseDate(s).getDate(); }
+function monthName(s) { return parseDate(s).toLocaleDateString('en-US', { month: 'short' }); }
+function isWeekend(s) { const d = parseDate(s).getDay(); return d === 0 || d === 6; }
+function prettyDate(s) { if (!s) return ''; return parseDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+function prettyDateShort(s) { if (!s) return ''; return parseDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+function prettyDay(s) { return parseDate(s).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); }
+
+function getDateRange() {
+  const dates = [];
+  data.flights.forEach(f => { dates.push(f.departDate, f.arriveDate); });
+  data.housing.forEach(h => { dates.push(h.checkIn, h.checkOut); });
+  data.itinerary.forEach(i => { dates.push(i.date); });
+  if (dates.length === 0) return [];
+  dates.sort();
+  const start = addDays(dates[0], -1);
+  const end = addDays(dates[dates.length - 1], 1);
+  const range = [];
+  let cur = start;
+  while (cur <= end) { range.push(cur); cur = addDays(cur, 1); }
+  return range;
+}
+
+function getTraveler(id) { return data.travelers.find(t => t.id === id); }
+function getFlightsFor(tId) { return data.flights.filter(f => f.travelerId === tId).sort((a,b) => a.departDate.localeCompare(b.departDate)); }
+
+function getDayInfo(travelerId, dateStr) {
+  const flights = getFlightsFor(travelerId);
+  for (const f of flights) {
+    if (dateStr === f.departDate && dateStr === f.arriveDate)
+      return { type: 'flight', subtype: 'sameday', from: f.departCity, to: f.arriveCity, flight: f };
+    if (dateStr === f.departDate)
+      return { type: 'flight', subtype: 'depart', from: f.departCity, to: f.arriveCity, flight: f };
+    if (dateStr === f.arriveDate)
+      return { type: 'flight', subtype: 'arrive', from: f.departCity, to: f.arriveCity, flight: f };
+    if (dateStr > f.departDate && dateStr < f.arriveDate)
+      return { type: 'flight', subtype: 'transit', from: f.departCity, to: f.arriveCity, flight: f };
+  }
+  const arrived = flights.filter(f => f.arriveDate <= dateStr).sort((a,b) => b.arriveDate.localeCompare(a.arriveDate));
+  if (arrived.length > 0) return { type: 'city', name: arrived[0].arriveCity };
+  const future = flights.filter(f => f.departDate > dateStr).sort((a,b) => a.departDate.localeCompare(b.departDate));
+  if (future.length > 0) return { type: 'city', name: future[0].departCity };
+  return null;
+}
+
+const cityColorMap = {};
+let cityColorIdx = 0;
+function getCityColor(cityName) {
+  if (!cityColorMap[cityName]) {
+    cityColorMap[cityName] = CITY_COLORS[cityColorIdx % CITY_COLORS.length];
+    cityColorIdx++;
+  }
+  return cityColorMap[cityName];
+}
+function rebuildCityColors() {
+  for (const k in cityColorMap) delete cityColorMap[k];
+  cityColorIdx = 0;
+  const cities = new Set();
+  data.flights.forEach(f => { cities.add(f.departCity); cities.add(f.arriveCity); });
+  cities.forEach(c => getCityColor(c));
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function abbrev(city) { return city.length > 8 ? city.slice(0, 7) + '…' : city; }
+
+// Render
+function render() {
+  rebuildCityColors();
+  document.getElementById('tripName').value = data.tripName || '';
+  renderMeta();
+  renderNav();
+  renderCalendar();
+  renderFlights();
+  renderHousing();
+  renderItinerary();
+}
+
+function renderMeta() {
+  const range = getDateRange();
+  let meta = '';
+  if (range.length > 0) {
+    meta = `${prettyDateShort(range[0])} – ${prettyDateShort(range[range.length-1])}`;
+  }
+  meta += ` · ${data.travelers.length} traveler${data.travelers.length !== 1 ? 's' : ''}`;
+  document.getElementById('headerMeta').textContent = meta;
+}
+
+function renderNav() {
+  const nav = document.getElementById('nav');
+  nav.innerHTML = TABS.map(t =>
+    `<button class="nav-tab${activeTab === t.id ? ' active' : ''}" data-tab="${t.id}">${t.icon} ${t.label}</button>`
+  ).join('');
+  nav.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.onclick = () => { activeTab = btn.dataset.tab; renderNav(); showSection(); };
+  });
+  showSection();
+}
+
+function showSection() {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('section-' + activeTab);
+  if (el) el.classList.add('active');
+}
+
+// Calendar
+function renderCalendar() {
+  const sec = document.getElementById('section-calendar');
+  const range = getDateRange();
+  if (range.length === 0 || data.travelers.length === 0) {
+    sec.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">No calendar data yet</div><div class="empty-state-desc">Add travelers and flights to see the calendar view</div></div>`;
+    return;
+  }
+
+  let html = '<div class="cal-controls"><div class="toggle-group">';
+  html += `<button class="toggle-btn${calendarMode==='cities'?' active':''}" data-mode="cities">Cities</button>`;
+  html += `<button class="toggle-btn${calendarMode==='flights'?' active':''}" data-mode="flights">Flights</button>`;
+  html += '</div><div class="traveler-filters">';
+  data.travelers.forEach(t => {
+    const active = visibleTravelers.has(t.id);
+    html += `<span class="traveler-chip${active?' active':''}" data-tid="${t.id}" style="border-color:${t.color};${active?`background:${t.color}`:''}">${esc(t.name)}</span>`;
+  });
+  html += '</div></div>';
+
+  html += '<div class="cal-scroll"><table class="cal-table"><thead><tr><th></th>';
+  let prevMonth = '';
+  range.forEach(d => {
+    const mn = monthName(d);
+    const showMonth = mn !== prevMonth;
+    prevMonth = mn;
+    const we = isWeekend(d) ? ' cal-weekend' : '';
+    html += `<th class="${we}"><span class="cal-day-name">${showMonth ? mn + ' ' : ''}${dayName(d)}</span><span class="cal-day-num">${dayNum(d)}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  data.travelers.filter(t => visibleTravelers.has(t.id)).forEach(t => {
+    html += `<tr><td><span class="cal-traveler-dot" style="background:${t.color}"></span>${esc(t.name)}</td>`;
+    range.forEach(d => {
+      const info = getDayInfo(t.id, d);
+      if (!info) {
+        html += '<td><div class="cal-cell empty"></div></td>';
+        return;
+      }
+      if (calendarMode === 'cities') {
+        if (info.type === 'city') {
+          const color = getCityColor(info.name);
+          html += `<td><div class="cal-cell" style="background:${color}" title="${esc(info.name)}"><div class="cal-cell-city">${esc(abbrev(info.name))}</div></div></td>`;
+        } else {
+          const destColor = getCityColor(info.to);
+          const label = info.subtype === 'depart' ? `✈→${abbrev(info.to)}` : info.subtype === 'arrive' ? `✈ ${abbrev(info.to)}` : info.subtype === 'sameday' ? `✈ ${abbrev(info.to)}` : `✈ …`;
+          html += `<td><div class="cal-cell" style="background:${destColor}" title="${esc(info.from)} → ${esc(info.to)}"><div class="cal-cell-flight">${esc(label)}</div></div></td>`;
+        }
+      } else {
+        if (info.type === 'flight') {
+          const color = getCityColor(info.to);
+          const label = `${info.flight.flightNum}`;
+          html += `<td><div class="cal-cell" style="background:${color}" title="${esc(info.from)} → ${esc(info.to)} (${esc(info.flight.airline)} ${esc(info.flight.flightNum)})"><div class="cal-cell-flight">${esc(label)}</div></div></td>`;
+        } else {
+          html += `<td><div class="cal-cell muted" title="${esc(info.name)}"><div class="cal-cell-city">${esc(abbrev(info.name))}</div></div></td>`;
+        }
+      }
+    });
+    html += '</tr>';
+  });
+
+  html += '</tbody></table></div>';
+
+  const usedCities = new Set();
+  data.flights.forEach(f => { usedCities.add(f.departCity); usedCities.add(f.arriveCity); });
+  if (usedCities.size > 0) {
+    html += '<div class="cal-legend">';
+    usedCities.forEach(c => {
+      html += `<span class="cal-legend-item"><span class="cal-legend-dot" style="background:${getCityColor(c)}"></span>${esc(c)}</span>`;
+    });
+    html += '</div>';
+  }
+
+  sec.innerHTML = html;
+
+  sec.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.onclick = () => { calendarMode = btn.dataset.mode; renderCalendar(); };
+  });
+  sec.querySelectorAll('.traveler-chip').forEach(chip => {
+    chip.onclick = () => {
+      const id = +chip.dataset.tid;
+      if (visibleTravelers.has(id)) visibleTravelers.delete(id);
+      else visibleTravelers.add(id);
+      renderCalendar();
+    };
+  });
+}
+
+// Flights
+function renderFlights() {
+  const sec = document.getElementById('section-flights');
+  let html = '<div class="section-header"><div class="section-title">Flights</div>';
+  html += '<button class="btn btn-primary" onclick="showModal(\'flight\')">+ Add Flight</button></div>';
+
+  if (data.flights.length === 0) {
+    html += '<div class="empty-state"><div class="empty-state-icon">✈️</div><div class="empty-state-title">No flights yet</div><div class="empty-state-desc">Add flights to start building your trip</div><button class="btn btn-primary" onclick="showModal(\'flight\')">Add First Flight</button></div>';
+    sec.innerHTML = html;
+    return;
+  }
+
+  html += '<div class="cards-grid">';
+  const sorted = [...data.flights].sort((a,b) => a.departDate.localeCompare(b.departDate) || a.departTime.localeCompare(b.departTime));
+  sorted.forEach(f => {
+    const t = getTraveler(f.travelerId);
+    const tName = t ? t.name : 'Unknown';
+    const tColor = t ? t.color : '#94a3b8';
+    html += `<div class="card">
+      <div class="card-header">
+        <div><span class="badge" style="background:${tColor}">${esc(tName)}</span></div>
+        <div class="card-actions">
+          <button class="btn btn-ghost btn-sm" onclick="showModal('flight',${f.id})" title="Edit">✏️</button>
+          <button class="btn btn-ghost btn-sm" onclick="deleteFlight(${f.id})" title="Delete">🗑</button>
+        </div>
+      </div>
+      <div class="flight-route">
+        <div class="flight-endpoint">
+          <div class="flight-code">${esc(f.departCity.slice(0,3).toUpperCase())}</div>
+          <div class="flight-city">${esc(f.departCity)}</div>
+          <div class="flight-time">${prettyDateShort(f.departDate)}${f.departTime ? ', ' + f.departTime : ''}</div>
+        </div>
+        <div class="flight-line">
+          <div class="flight-line-bar"></div>
+          <span class="flight-line-plane">✈</span>
+          <div class="flight-line-bar"></div>
+        </div>
+        <div class="flight-endpoint">
+          <div class="flight-code">${esc(f.arriveCity.slice(0,3).toUpperCase())}</div>
+          <div class="flight-city">${esc(f.arriveCity)}</div>
+          <div class="flight-time">${prettyDateShort(f.arriveDate)}${f.arriveTime ? ', ' + f.arriveTime : ''}</div>
+        </div>
+      </div>
+      <div class="flight-meta">
+        <div class="flight-meta-item"><strong>${esc(f.airline || '')}</strong> ${esc(f.flightNum || '')}</div>
+        ${f.confirmation ? `<div class="flight-meta-item">Conf: <strong>${esc(f.confirmation)}</strong></div>` : ''}
+        ${f.notes ? `<div class="flight-meta-item">${esc(f.notes)}</div>` : ''}
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  sec.innerHTML = html;
+}
+
+// Housing
+function renderHousing() {
+  const sec = document.getElementById('section-housing');
+  let html = '<div class="section-header"><div class="section-title">Housing</div>';
+  html += '<button class="btn btn-primary" onclick="showModal(\'housing\')">+ Add Housing</button></div>';
+
+  if (data.housing.length === 0) {
+    html += '<div class="empty-state"><div class="empty-state-icon">🏠</div><div class="empty-state-title">No housing yet</div><div class="empty-state-desc">Add accommodations for your trip</div><button class="btn btn-primary" onclick="showModal(\'housing\')">Add Housing</button></div>';
+    sec.innerHTML = html;
+    return;
+  }
+
+  html += '<div class="cards-grid">';
+  const sorted = [...data.housing].sort((a,b) => a.checkIn.localeCompare(b.checkIn));
+  sorted.forEach(h => {
+    const nights = daysBetween(h.checkIn, h.checkOut);
+    html += `<div class="card">
+      <div class="card-header">
+        <div class="card-title">🏠 ${esc(h.name)}</div>
+        <div class="card-actions">
+          <button class="btn btn-ghost btn-sm" onclick="showModal('housing',${h.id})" title="Edit">✏️</button>
+          <button class="btn btn-ghost btn-sm" onclick="deleteHousing(${h.id})" title="Delete">🗑</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-row"><span>📍</span><span>${esc(h.location)}${h.address ? ' — ' + esc(h.address) : ''}</span></div>
+        <div class="card-row"><span>📅</span><span>${prettyDateShort(h.checkIn)} → ${prettyDateShort(h.checkOut)} (${nights} night${nights!==1?'s':''})</span></div>
+        ${h.cost ? `<div class="card-row"><span>💰</span><span>${esc(h.cost)}</span></div>` : ''}
+        ${h.link ? `<div class="card-row"><span>🔗</span><span><a href="${esc(h.link)}" target="_blank" rel="noopener">Booking link</a></span></div>` : ''}
+        <div class="card-row"><span>👥</span><span>
+          <div class="guest-list">${h.guestIds.map(gid => {
+            const t = getTraveler(gid);
+            return t ? `<span class="badge" style="background:${t.color}">${esc(t.name)}</span>` : '';
+          }).join('')}${h.guestIds.length === 0 ? '<span style="color:var(--muted);font-size:12px">No guests assigned</span>' : ''}</div>
+        </span></div>
+        ${h.notes ? `<div class="card-row"><span>📝</span><span>${esc(h.notes)}</span></div>` : ''}
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  sec.innerHTML = html;
+}
+
+// Itinerary
+function renderItinerary() {
+  const sec = document.getElementById('section-itinerary');
+  let html = '<div class="section-header"><div class="section-title">Itinerary</div>';
+  html += '<button class="btn btn-primary" onclick="showModal(\'itinerary\')">+ Add Item</button></div>';
+
+  if (data.itinerary.length === 0) {
+    html += '<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-title">No itinerary items yet</div><div class="empty-state-desc">Start adding activities, restaurants, and to-dos for your trip</div><button class="btn btn-primary" onclick="showModal(\'itinerary\')">Add Item</button></div>';
+    sec.innerHTML = html;
+    return;
+  }
+
+  const grouped = {};
+  data.itinerary.forEach(item => {
+    if (!grouped[item.date]) grouped[item.date] = [];
+    grouped[item.date].push(item);
+  });
+
+  const sortedDates = Object.keys(grouped).sort();
+  sortedDates.forEach(date => {
+    html += `<div class="itin-date-group">
+      <div class="itin-date-header">
+        <span class="itin-day-name">${dayName(date)}</span>
+        ${prettyDay(date)}
+      </div>`;
+    grouped[date].forEach(item => {
+      const cat = CATEGORIES.find(c => c.value === item.category) || CATEGORIES[CATEGORIES.length-1];
+      html += `<div class="itin-item">
+        <input type="checkbox" class="itin-check" ${item.done?'checked':''} onchange="toggleItinDone(${item.id})">
+        <div class="itin-content">
+          <div class="itin-title${item.done?' done':''}">${esc(item.title)}</div>
+          ${item.description ? `<div class="itin-desc">${esc(item.description)}</div>` : ''}
+          <div class="itin-tags">
+            <span class="cat-badge cat-${cat.value}">${cat.icon} ${cat.label}</span>
+            ${(item.assigneeIds||[]).map(aid => {
+              const t = getTraveler(aid);
+              return t ? `<span class="badge" style="background:${t.color};font-size:10px">${esc(t.name)}</span>` : '';
+            }).join('')}
+          </div>
+        </div>
+        <div class="itin-item-actions">
+          <button class="btn btn-ghost btn-sm" onclick="showModal('itinerary',${item.id})" title="Edit">✏️</button>
+          <button class="btn btn-ghost btn-sm" onclick="deleteItinerary(${item.id})" title="Delete">🗑</button>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  sec.innerHTML = html;
+}
+
+// CRUD
+window.deleteFlight = function(id) {
+  if (!confirm('Delete this flight?')) return;
+  data.flights = data.flights.filter(f => f.id !== id);
+  saveData(); render();
+};
+window.deleteHousing = function(id) {
+  if (!confirm('Delete this housing?')) return;
+  data.housing = data.housing.filter(h => h.id !== id);
+  saveData(); render();
+};
+window.deleteItinerary = function(id) {
+  data.itinerary = data.itinerary.filter(i => i.id !== id);
+  saveData(); render();
+};
+window.toggleItinDone = function(id) {
+  const item = data.itinerary.find(i => i.id === id);
+  if (item) { item.done = !item.done; saveData(); renderItinerary(); }
+};
+
+// Modal
+window.showModal = function(type, editId) {
+  const container = document.getElementById('modalContainer');
+  let title = '', body = '', onSave = null;
+
+  if (type === 'travelers') {
+    title = 'Manage Travelers';
+    body = '<div class="traveler-list" id="travelerList">';
+    data.travelers.forEach((t, i) => {
+      body += `<div class="traveler-row">
+        <input type="color" class="traveler-color-input" value="${t.color}" data-idx="${i}">
+        <input type="text" class="traveler-name-input" value="${esc(t.name)}" data-idx="${i}" placeholder="Name">
+        <button class="btn btn-ghost btn-sm" onclick="removeTraveler(${t.id})" title="Remove">✕</button>
+      </div>`;
+    });
+    body += `</div>
+      <button class="btn btn-secondary" onclick="addTravelerRow()" style="margin-top:10px">+ Add Traveler</button>`;
+    onSave = saveTravelers;
+  }
+  else if (type === 'flight') {
+    const f = editId ? data.flights.find(x => x.id === editId) : {};
+    title = editId ? 'Edit Flight' : 'Add Flight';
+    body = `
+      <div class="form-group">
+        <label class="form-label">Traveler</label>
+        <select class="form-select" id="f_traveler">
+          <option value="">Select traveler</option>
+          ${data.travelers.map(t => `<option value="${t.id}"${f.travelerId===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Airline</label><input class="form-input" id="f_airline" value="${esc(f.airline||'')}"></div>
+        <div class="form-group"><label class="form-label">Flight #</label><input class="form-input" id="f_flightNum" value="${esc(f.flightNum||'')}"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Departure City</label><input class="form-input" id="f_departCity" value="${esc(f.departCity||'')}"></div>
+        <div class="form-group"><label class="form-label">Arrival City</label><input class="form-input" id="f_arriveCity" value="${esc(f.arriveCity||'')}"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Depart Date</label><input class="form-input" type="date" id="f_departDate" value="${f.departDate||''}"></div>
+        <div class="form-group"><label class="form-label">Depart Time</label><input class="form-input" type="time" id="f_departTime" value="${f.departTime||''}"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Arrive Date</label><input class="form-input" type="date" id="f_arriveDate" value="${f.arriveDate||''}"></div>
+        <div class="form-group"><label class="form-label">Arrive Time</label><input class="form-input" type="time" id="f_arriveTime" value="${f.arriveTime||''}"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Confirmation Code</label><input class="form-input" id="f_confirmation" value="${esc(f.confirmation||'')}"></div>
+      <div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" id="f_notes">${esc(f.notes||'')}</textarea></div>`;
+    onSave = () => saveFlight(editId);
+  }
+  else if (type === 'housing') {
+    const h = editId ? data.housing.find(x => x.id === editId) : { guestIds: [] };
+    title = editId ? 'Edit Housing' : 'Add Housing';
+    body = `
+      <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="h_name" value="${esc(h.name||'')}" placeholder="e.g., Paris Airbnb"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Location / City</label><input class="form-input" id="h_location" value="${esc(h.location||'')}"></div>
+        <div class="form-group"><label class="form-label">Address</label><input class="form-input" id="h_address" value="${esc(h.address||'')}"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Check-in</label><input class="form-input" type="date" id="h_checkIn" value="${h.checkIn||''}"></div>
+        <div class="form-group"><label class="form-label">Check-out</label><input class="form-input" type="date" id="h_checkOut" value="${h.checkOut||''}"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Guests</label>
+        <div class="form-checkbox-group">${data.travelers.map(t =>
+          `<label class="form-checkbox-label"><input type="checkbox" value="${t.id}" ${(h.guestIds||[]).includes(t.id)?'checked':''}> ${esc(t.name)}</label>`
+        ).join('')}</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Cost</label><input class="form-input" id="h_cost" value="${esc(h.cost||'')}"></div>
+        <div class="form-group"><label class="form-label">Booking Link</label><input class="form-input" id="h_link" value="${esc(h.link||'')}" placeholder="https://..."></div>
+      </div>
+      <div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" id="h_notes">${esc(h.notes||'')}</textarea></div>`;
+    onSave = () => saveHousing(editId);
+  }
+  else if (type === 'itinerary') {
+    const it = editId ? data.itinerary.find(x => x.id === editId) : { assigneeIds: [] };
+    title = editId ? 'Edit Itinerary Item' : 'Add Itinerary Item';
+    body = `
+      <div class="form-group"><label class="form-label">Title</label><input class="form-input" id="i_title" value="${esc(it.title||'')}"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="i_date" value="${it.date||''}"></div>
+        <div class="form-group"><label class="form-label">Category</label>
+          <select class="form-select" id="i_category">
+            ${CATEGORIES.map(c => `<option value="${c.value}"${it.category===c.value?' selected':''}>${c.icon} ${c.label}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Who</label>
+        <div class="form-checkbox-group">${data.travelers.map(t =>
+          `<label class="form-checkbox-label"><input type="checkbox" value="${t.id}" ${(it.assigneeIds||[]).includes(t.id)?'checked':''}> ${esc(t.name)}</label>`
+        ).join('')}</div>
+      </div>
+      <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" id="i_desc">${esc(it.description||'')}</textarea></div>`;
+    onSave = () => saveItinerary(editId);
+  }
+
+  container.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)hideModal()">
+    <div class="modal">
+      <div class="modal-header"><div class="modal-title">${title}</div><button class="modal-close" onclick="hideModal()">✕</button></div>
+      <div class="modal-body">${body}</div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="hideModal()">Cancel</button>
+        <button class="btn btn-primary" id="modalSave">Save</button>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('modalSave').onclick = onSave;
+};
+
+window.hideModal = function() {
+  document.getElementById('modalContainer').innerHTML = '';
+};
+
+// Traveler CRUD
+window.addTravelerRow = function() {
+  const list = document.getElementById('travelerList');
+  const color = TRAVELER_COLORS[data.travelers.length % TRAVELER_COLORS.length];
+  const div = document.createElement('div');
+  div.className = 'traveler-row';
+  div.innerHTML = `<input type="color" class="traveler-color-input" value="${color}"><input type="text" class="traveler-name-input" value="" placeholder="Name"><button class="btn btn-ghost btn-sm" onclick="this.parentElement.remove()" title="Remove">✕</button>`;
+  list.appendChild(div);
+  div.querySelector('.traveler-name-input').focus();
+};
+
+window.removeTraveler = function(id) {
+  if (!confirm('Remove this traveler? Their flights and assignments will be unlinked.')) return;
+  data.travelers = data.travelers.filter(t => t.id !== id);
+  data.flights = data.flights.filter(f => f.travelerId !== id);
+  data.housing.forEach(h => { h.guestIds = (h.guestIds||[]).filter(g => g !== id); });
+  data.itinerary.forEach(i => { i.assigneeIds = (i.assigneeIds||[]).filter(a => a !== id); });
+  visibleTravelers.delete(id);
+  saveData();
+  showModal('travelers');
+  render();
+};
+
+function saveTravelers() {
+  const rows = document.querySelectorAll('#travelerList .traveler-row');
+  const newTravelers = [];
+  rows.forEach((row, i) => {
+    const name = row.querySelector('.traveler-name-input').value.trim();
+    const color = row.querySelector('.traveler-color-input').value;
+    if (!name) return;
+    const existing = data.travelers[i];
+    newTravelers.push({ id: existing ? existing.id : genId(), name, color });
+  });
+  // Add new ones that weren't in original list
+  const existingCount = data.travelers.length;
+  for (let i = existingCount; i < rows.length; i++) {
+    const row = rows[i];
+    const name = row.querySelector('.traveler-name-input').value.trim();
+    const color = row.querySelector('.traveler-color-input').value;
+    if (name && !newTravelers.find(t => t.name === name)) {
+      newTravelers.push({ id: genId(), name, color });
+    }
+  }
+  data.travelers = newTravelers;
+  visibleTravelers = new Set(data.travelers.map(t => t.id));
+  saveData(); hideModal(); render();
+}
+
+function saveFlight(editId) {
+  const travelerId = +document.getElementById('f_traveler').value;
+  const departCity = document.getElementById('f_departCity').value.trim();
+  const arriveCity = document.getElementById('f_arriveCity').value.trim();
+  const departDate = document.getElementById('f_departDate').value;
+  const arriveDate = document.getElementById('f_arriveDate').value;
+  if (!travelerId || !departCity || !arriveCity || !departDate || !arriveDate) {
+    alert('Please fill in traveler, cities, and dates.');
+    return;
+  }
+  const obj = {
+    id: editId || genId(),
+    travelerId,
+    airline: document.getElementById('f_airline').value.trim(),
+    flightNum: document.getElementById('f_flightNum').value.trim(),
+    departCity, arriveCity, departDate, arriveDate,
+    departTime: document.getElementById('f_departTime').value,
+    arriveTime: document.getElementById('f_arriveTime').value,
+    confirmation: document.getElementById('f_confirmation').value.trim(),
+    notes: document.getElementById('f_notes').value.trim(),
+  };
+  if (editId) {
+    const idx = data.flights.findIndex(f => f.id === editId);
+    if (idx >= 0) data.flights[idx] = obj;
+  } else {
+    data.flights.push(obj);
+  }
+  saveData(); hideModal(); render();
+}
+
+function saveHousing(editId) {
+  const name = document.getElementById('h_name').value.trim();
+  const checkIn = document.getElementById('h_checkIn').value;
+  const checkOut = document.getElementById('h_checkOut').value;
+  if (!name || !checkIn || !checkOut) { alert('Please fill in name and dates.'); return; }
+  const guestIds = [...document.querySelectorAll('.modal .form-checkbox-group input:checked')].map(cb => +cb.value);
+  const obj = {
+    id: editId || genId(),
+    name,
+    location: document.getElementById('h_location').value.trim(),
+    address: document.getElementById('h_address').value.trim(),
+    checkIn, checkOut,
+    guestIds,
+    cost: document.getElementById('h_cost').value.trim(),
+    link: document.getElementById('h_link').value.trim(),
+    notes: document.getElementById('h_notes').value.trim(),
+  };
+  if (editId) {
+    const idx = data.housing.findIndex(h => h.id === editId);
+    if (idx >= 0) data.housing[idx] = obj;
+  } else {
+    data.housing.push(obj);
+  }
+  saveData(); hideModal(); render();
+}
+
+function saveItinerary(editId) {
+  const title = document.getElementById('i_title').value.trim();
+  const date = document.getElementById('i_date').value;
+  if (!title || !date) { alert('Please fill in title and date.'); return; }
+  const assigneeIds = [...document.querySelectorAll('.modal .form-checkbox-group input:checked')].map(cb => +cb.value);
+  const obj = {
+    id: editId || genId(),
+    date,
+    title,
+    category: document.getElementById('i_category').value,
+    assigneeIds,
+    description: document.getElementById('i_desc').value.trim(),
+    done: editId ? (data.itinerary.find(i => i.id === editId) || {}).done || false : false,
+  };
+  if (editId) {
+    const idx = data.itinerary.findIndex(i => i.id === editId);
+    if (idx >= 0) data.itinerary[idx] = obj;
+  } else {
+    data.itinerary.push(obj);
+  }
+  saveData(); hideModal(); render();
+}
+
+// Export / Import
+window.exportData = function() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (data.tripName || 'trip').replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+window.importData = function(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.travelers || !imported.flights) { alert('Invalid trip file.'); return; }
+      if (!confirm('This will replace all current trip data. Continue?')) return;
+      data = imported;
+      nextId = Math.max(nextId, ...getAllIds(data)) + 1;
+      visibleTravelers = new Set(data.travelers.map(t => t.id));
+      saveData(); render();
+    } catch(err) { alert('Could not read file: ' + err.message); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+};
+
+// Trip name
+document.getElementById('tripName').addEventListener('input', function() {
+  data.tripName = this.value;
+  saveData();
+});
+
+// Firebase real-time sync
+dbRef.on('value', function(snapshot) {
+  const val = snapshot.val();
+  if (val) {
+    data = val;
+    data.travelers = ensureArray(data.travelers);
+    data.flights = ensureArray(data.flights);
+    data.housing = ensureArray(data.housing);
+    data.itinerary = ensureArray(data.itinerary);
+    data.housing.forEach(function(h) { h.guestIds = ensureArray(h.guestIds); });
+    data.itinerary.forEach(function(i) { i.assigneeIds = ensureArray(i.assigneeIds); });
+    nextId = Math.max(nextId, ...getAllIds(data)) + 1;
+    visibleTravelers = new Set(data.travelers.map(function(t) { return t.id; }));
+    render();
+  } else {
+    data = defaultData();
+    dbRef.set(data);
+  }
+});
+
+})();
+</script>
+</body>
+</html>
